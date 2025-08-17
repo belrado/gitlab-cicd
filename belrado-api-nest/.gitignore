@@ -1,0 +1,29 @@
+# node_modules
+node_modules/
+
+# build output
+dist/
+test/
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+.idea
+
+# yarn
+.yarn/cache
+.pnp.*
+.yarn/install-state.gz
+
+# docker
+docker-compose.*.run.yml

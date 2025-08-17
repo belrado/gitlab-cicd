@@ -1,0 +1,59 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_REPO_NAME: belrado-api-nest
+  DOCKER_TAG_NAME: build-$CI_COMMIT_SHORT_SHA
+  CI_REGISTRY_IMAGE_FINAL: registry.gitlab.com/belrado/$DOCKER_REPO_NAME
+  DOCKER_IMAGE: $CI_REGISTRY_IMAGE_FINAL:$DOCKER_TAG_NAME
+
+build:
+  stage: build
+  tags:
+    - belrado-api-nest
+  image: docker:24.0.5
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+  script:
+    - docker info
+    - docker build -t $DOCKER_IMAGE .
+    - docker push $DOCKER_IMAGE
+  only:
+    - main
+
+deploy-server-1:
+  stage: deploy
+  tags:
+    - belrado-api-nest
+  image: registry.gitlab.com/belrado/belrado-node:node22-alpine
+  script:
+    - export DOCKER_TAG_NAME=build-$CI_COMMIT_SHORT_SHA
+    - export ENV_PATH="$CI_DEPLOY_API_NEST_DIR/.env.production"
+    - cd "$CI_DEPLOY_API_NEST_DIR"
+    - git config --global credential.helper store
+    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/".insteadOf "https://gitlab.com/"
+    - git fetch origin main
+    - git reset --hard origin/main
+    - rm -rf docker-compose.blue.run.yml docker-compose.green.run.yml
+    - cp docker-compose.blue.yml docker-compose.blue.run.yml
+    - cp docker-compose.green.yml docker-compose.green.run.yml
+    - sed -i "s/latest/$DOCKER_TAG_NAME/g" docker-compose.blue.run.yml
+    - sed -i "s/latest/$DOCKER_TAG_NAME/g" docker-compose.green.run.yml
+    - chmod +x ./deploy.sh
+    - ./deploy.sh
+    - rm -rf docker-compose.blue.run.yml docker-compose.green.run.yml
+  only:
+    - main
+
+#deploy-server-2:
+#  stage: deploy
+#  tags:
+#    - belrado-api-nest2
+#  script:
+#    - chmod +x ./deploy.sh
+#    - ./deploy.sh
+#  only:
+#    - main
+# deploy-server-3, deploy-server-4 ...

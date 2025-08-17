@@ -1,0 +1,25 @@
+image: docker:24.0.5
+
+variables:
+  DOCKER_DRIVER: overlay2
+  # 이미지 이름 및 태그
+  DOCKER_TAG_NAME: node22-alpine
+  CI_REGISTRY_IMAGE_FINAL: registry.gitlab.com/belrado/belrado-node
+  REGISTRY_TAG: $CI_REGISTRY_IMAGE_FINAL:$DOCKER_TAG_NAME
+
+stages:
+  - build
+
+build-and-push:
+  stage: build
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+  script:
+    - docker build --pull -t $REGISTRY_TAG .
+    - docker push $REGISTRY_TAG
+  only:
+    - main
+  tags:
+    - belrado-node
+  after_script:
+    - docker image prune -f || true
